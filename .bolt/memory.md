@@ -6,6 +6,7 @@
 - Sister site AestheticList.co.uk: directory of UK aesthetics practitioners/clinics, partnered with MediWaste. Trust-building for mobile practitioners.
 - Target users: low-volume producers (e.g., 2-3 Botox clients/month), sole practitioners, mobile practitioners needing flexible waste services.
 - Service area: London, Kent, Essex, Surrey, Sussex, Hampshire.
+- Client base also includes dental practices (e.g., 64 Dental Clinic) needing bespoke agreements.
 
 ## Brand personality & voice
 
@@ -15,23 +16,26 @@
 ## Visual design & UX direction
 
 - Vite + React SPA with lazy-loaded route pages (`src/App.tsx`), prerendered static routes, and SEO/sitemap edge function.
-- Pages: HomePage (~634 lines), news index with pagination (12 articles/page, Prev/Next, "Page X of Y"), service coverage, compliance, contact, quote, admin pages.
+- Pages: HomePage, news index with pagination (12 articles/page, Prev/Next, "Page X of Y"), service coverage, compliance, contact, quote, admin pages.
 - Header has desktop + mobile nav; footer has service links and sitemap entries.
 - News articles use HTML content with structured headings (h2/h3), FAQs, internal links, and external authority references (HSE, GOV.UK, NHS England, CQC).
-- Removed from home page: free audit lead-magnet section and Clinical Waste Audit Builder section (unused imports/state cleaned up). Header "Waste Audit" links removed.
-- New section on home page: "GLP-1 Sharps Safe Return Network" above testimonials, linking to `/glp1-sharps-safe-return`.
-- GLP-1 page uses brief wording (6-12 months, 5-15 locations) over sample wording. Contact form redirects to existing contact page (no custom form endpoint).
+- New home page section: "GLP-1 Sharps Safe Return Network" above testimonials, linking to `/glp1-sharps-safe-return` (brief wording: 6-12 months, 5-15 locations). Free audit lead-magnet and Audit Builder sections removed from home page; header "Waste Audit" links removed.
+- Admin agreement edit page has a "Customise with AI" panel (between Company Details and Internal Notes) with a paste area for emails/quotes/instructions, optional extra-instructions field, generate button, side-by-side preview of standard vs custom document, fallback toggle, and an "Apply amendment" box for follow-up changes without re-pasting history.
 
 ## Decisions, constraints & rationale
 
+- AI agreement customisation module: agreements store an AI-generated custom document (JSONB) alongside the standard 6-section template. New AI edge function reads the saved agreement + pasted emails/quotes and produces the bespoke document; prompt tuned using the 64 Dental Clinic amendments as reference test case.
+- Custom document replaces sections 1-6 on the client-facing agreement page when active; parties block, accept/decline buttons, and signing flow unchanged.
+- Generation only allowed after the agreement is saved as draft, so the AI works from real client/company details. Pasted source materials saved with the agreement.
 - Audit tool routes (`/audit`, `/audit/:token`) kept live; only nav entries removed — route preservation for existing users/tokens.
-- News index pagination added to avoid fetching all articles at once.
-- GLP-1 page SEO (title, description, keywords), route, footer link, sitemap (edge function + admin SitemapPage list), and prerender `STATIC_ROUTES` entry all wired up.
+- GLP-1 page SEO, route, footer link, sitemap (edge function + admin SitemapPage list), and prerender `STATIC_ROUTES` entry all wired up.
 - Production build passes after all changes.
-- Not browser-tested; layout/pagination UI unverified by eye.
+- Not browser-tested; agreement AI builder, layout, and pagination UI unverified by eye.
 
 ## Open questions & assumptions
 
 - Footer still links "Clinical Waste Audit" to old `/audit` page — keep or remove?
 - Signing FAQ promises an email that is never sent — fix or remove the promise?
 - GLP-1 pilot wording (6-12 months / 5-15 locations) assumed correct per user brief over sample content.
+- AI builder output quality untested live; prompt may need tuning after first real use (suggested first test: build the 64 Dental Clinic agreement).
+- Whether custom agreement documents need PDF/Word export is unresolved.
