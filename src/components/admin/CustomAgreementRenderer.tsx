@@ -46,25 +46,49 @@ function splitListValue(value: string): string[] {
     .filter(Boolean);
 }
 
-function renderParagraph(text: string, key: string) {
-  const match = text.match(/^([^:]{2,48}):\s*(.+)$/s);
-  const label = match ? normaliseText(match[1]) : null;
+function canonicalLabel(label: string): string {
+  if (label.startsWith('waste streams covered')) return 'waste streams covered';
+  return label;
+}
 
-  if (match && label && listLabels.has(label)) {
-    const items = listLabels.has(label) && (label.includes('waste streams') || label.includes('services'))
-      ? splitListValue(match[2])
-      : [match[2]];
+function isWasteStreamLabel(label: string | null): boolean {
+  return label ? canonicalLabel(label) === 'waste streams covered' : false;
+}
+
+function isItemListLabel(label: string): boolean {
+  return label === 'waste streams covered' || label.includes('services');
+}
+
+function uniqueItems(items: string[]): string[] {
+  const seen = new Set<string>();
+  return items.filter((item) => {
+    const normalised = normaliseText(item).replace(/[.]$/, '');
+    if (!normalised || seen.has(normalised)) return false;
+    seen.add(normalised);
+    return true;
+  });
+}
+
+function renderParagraph(text: string, key: string, additionalItems: string[] = []) {
+  const match = text.match(/^([^:]{2,48}):\s*(.+)$/s);
+  const rawLabel = match ? normaliseText(match[1]) : null;
+  const label = rawLabel ? canonicalLabel(rawLabel) : null;
+
+  if (match && label && listLabels.has(rawLabel || label)) {
+    const items = isItemListLabel(label)
+      ? uniqueItems([...splitListValue(match[2]), ...additionalItems])
+      : [match[2].trim()];
 
     return (
       <div key={key} className="mb-4">
-        <ul className="list-disc pl-6 space-y-1 leading-7">
-          {items.map((item, index) => (
-            <li key={index}>
-              {index === 0 && <span className="font-semibold text-gray-900">{match[1]}: </span>}
-              {item}
-            </li>
-          ))}
-        </ul>
+        <p className="font-semibold text-gray-900 leading-7">{match[1]}:</p>
+        {isItemListLabel(label) ? (
+          <ul className="list-disc pl-6 space-y-1 leading-7">
+            {items.map((item, index) => <li key={index}>{item}</li>)}
+          </ul>
+        ) : (
+          <p className="leading-7">{items[0]}</p>
+        )}
       </div>
     );
   }
@@ -75,7 +99,7 @@ function renderParagraph(text: string, key: string) {
 function removeTableDuplicates(paragraph: string, tableText: string): string {
   if (!tableText || !/£\s*\d/.test(paragraph)) return paragraph;
 
-  const sentences = paragraph.split(/(?<=[.!?])\s+/);
+  const sentences = paragraph.split(/(?<=[!?])\s+|(?<=[.])\s+(?=[A-Z][a-z])/);
   const remaining = sentences.filter((sentence) => {
     const prices = sentence.match(/£\s*[\d,.]+(?:\s*\/\s*[\w-]+)?/g) || [];
     return prices.length === 0 || !prices.every((price) => tableText.includes(normaliseText(price)));
@@ -120,17 +144,34 @@ export default function CustomAgreementRenderer({ content }: { content: CustomCo
         const paragraphs = (section.paragraphs || [])
           .map((paragraph) => removeTableDuplicates(paragraph, tableText))
           .filter(Boolean);
-        const paragraphLabels = new Set(paragraphs.map(getLabel).filter((label): label is string => Boolean(label)));
+        const streamParagraphIndex = paragraphs.findIndex((paragraph) => isWasteStreamLabel(getLabel(paragraph)));
+        const additionalStreamItems = streamParagraphIndex >= 0
+          ? (section.bullets || []).flatMap((bullet) => {
+              const match = bullet.match(/^([^:]{2,48}):\s*(.+)$/s);
+              return match && isWasteStreamLabel(getLabel(bullet)) ? splitListValue(match[2]) : [];
+            })
+          : [];
+        const paragraphLabels = new Set(
+          paragraphs
+            .map(getLabel)
+            .filter((label): label is string => Boolean(label))
+            .map(canonicalLabel),
+        );
         const bullets = (section.bullets || []).filter((bullet) => {
           const label = getLabel(bullet);
-          return !label || !paragraphLabels.has(label);
+          if (streamParagraphIndex >= 0 && isWasteStreamLabel(label)) return false;
+          return !label || !paragraphLabels.has(canonicalLabel(label));
         });
 
         return (
           <section key={sectionIndex} className="break-inside-avoid">
             <h2 className="text-xl font-bold text-gray-900 mb-4 leading-tight">{section.heading}</h2>
 
-            {paragraphs.map((paragraph, index) => renderParagraph(paragraph, `paragraph-${index}`))}
+            {paragraphs.map((paragraph, index) => renderParagraph(
+              paragraph,
+              `paragraph-${index}`,
+              index === streamParagraphIndex ? additionalStreamItems : [],
+            ))}
 
             {section.table && section.table.length > 0 && (
               <div className="my-4 overflow-x-auto break-inside-avoid">
