@@ -21,7 +21,7 @@
 - News articles use HTML content with structured headings (h2/h3), FAQs, internal links, and external authority references (HSE, GOV.UK, NHS England, CQC).
 - Home page has "GLP-1 Sharps Safe Return Network" section above testimonials, linking to `/glp1-sharps-safe-return`. Audit Builder/lead-magnet home sections and header "Waste Audit" links removed.
 - Admin agreement edit page has a "Customise with AI" panel (between Company Details and Internal Notes): paste area, optional extra-instructions field, generate button, side-by-side preview of standard vs custom document, fallback toggle, and an "Apply amendment" box.
-- Custom agreement documents should render as structured, clearly labelled lists (individual waste streams, collection address, exclusions, containers, documentation) rather than mixed prose — user explicitly values clear list formatting.
+- Custom agreement documents render as structured, clearly labelled lists — labels as clean subheadings (no bullet markers), only individual waste streams as bullets. User explicitly values clear list formatting.
 
 ## Decisions, constraints & rationale
 
@@ -29,12 +29,16 @@
 - Custom document replaces sections 1-6 on the client-facing agreement page when active; parties block, accept/decline buttons, and signing flow unchanged.
 - Generation only allowed after the agreement is saved as draft. Pasted source materials saved with the agreement.
 - Length constraints removed from AI builder (user request): no word/character/section limit — output must fully reflect all pasted detail, never truncate or summarise for brevity.
-- Formatting/duplication fixes (user-reported via 64 Dental draft): AI previously duplicated facts in prose, bullets, and tables. Renderer now de-duplicates — waste streams as individual bullets, repeated labelled items removed, fee sentences suppressed when shown in the fee table; fee table is the single source for prices. AI generation instructions also updated to forbid repeating information across block types.
-- Existing custom agreements (e.g. 64 Dental) display more cleanly without regeneration — fixes are renderer-side as well as prompt-side.
+- Renderer-side de-duplication and formatting fixes (driven by 64 Dental draft feedback):
+  - Waste streams as individual bullets; duplicate stream entries (e.g., Gypsum) merged; repeated labelled items removed.
+  - Fee table is the single source for prices; fee sentences suppressed when shown in the table.
+  - Sentence splitting fixed so decimal prices no longer break fee text into fragments.
+  - Label matching normalised so variants like "Waste Streams Covered" / "Waste Streams Covered include" map to the same heading; service labels (Waste Streams Covered, Excluded Services, Container Supply, Collection Address) render as subheadings, not bullets.
+- Prompt-side instructions also forbid repeating information across block types; existing custom agreements display more cleanly without regeneration.
 - Audit tool routes (`/audit`, `/audit/:token`) kept live; only nav entries removed — route preservation for existing users/tokens.
 - GLP-1 page SEO, route, footer link, sitemap, and prerender `STATIC_ROUTES` entry all wired up.
 - Production build passes after all changes.
-- Not browser-tested; agreement AI builder, layout, and pagination UI unverified by eye.
+- Not browser-tested; agreement AI builder output, PDF rendering, layout, and pagination UI unverified by eye.
 
 ## Open questions & assumptions
 
@@ -43,3 +47,4 @@
 - GLP-1 pilot wording (6-12 months / 5-15 locations) assumed correct per user brief.
 - AI builder output quality untested live; prompt may need tuning after first real use. If output is still unusually brief despite lifted limits, next tuning step is the model itself.
 - Whether custom agreement documents need PDF/Word export is unresolved.
+- Latest PDF/renderer fixes not yet visually confirmed by user; awaiting feedback after republish.
