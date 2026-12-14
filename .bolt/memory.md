@@ -19,14 +19,15 @@
 - Pages: HomePage, news index with pagination (12 articles/page, Prev/Next, "Page X of Y"), service coverage, compliance, contact, quote, admin pages.
 - Header has desktop + mobile nav; footer has service links and sitemap entries.
 - News articles use HTML content with structured headings (h2/h3), FAQs, internal links, and external authority references (HSE, GOV.UK, NHS England, CQC).
-- New home page section: "GLP-1 Sharps Safe Return Network" above testimonials, linking to `/glp1-sharps-safe-return` (brief wording: 6-12 months, 5-15 locations). Free audit lead-magnet and Audit Builder sections removed from home page; header "Waste Audit" links removed.
-- Admin agreement edit page has a "Customise with AI" panel (between Company Details and Internal Notes) with a paste area for emails/quotes/instructions, optional extra-instructions field, generate button, side-by-side preview of standard vs custom document, fallback toggle, and an "Apply amendment" box for follow-up changes without re-pasting history.
+- Home page has "GLP-1 Sharps Safe Return Network" section above testimonials, linking to `/glp1-sharps-safe-return`. Audit Builder/lead-magnet home sections and header "Waste Audit" links removed.
+- Admin agreement edit page has a "Customise with AI" panel (between Company Details and Internal Notes): paste area for emails/quotes/instructions, optional extra-instructions field, generate button, side-by-side preview of standard vs custom document, fallback toggle, and an "Apply amendment" box for follow-up changes without re-pasting history.
 
 ## Decisions, constraints & rationale
 
-- AI agreement customisation module: agreements store an AI-generated custom document (JSONB) alongside the standard 6-section template. New AI edge function reads the saved agreement + pasted emails/quotes and produces the bespoke document; prompt tuned using the 64 Dental Clinic amendments as reference test case.
+- AI agreement customisation module: agreements store an AI-generated custom document (JSONB) alongside the standard 6-section template. AI edge function reads the saved agreement + pasted materials; prompt tuned using the 64 Dental Clinic amendments as reference test case.
 - Custom document replaces sections 1-6 on the client-facing agreement page when active; parties block, accept/decline buttons, and signing flow unchanged.
-- Generation only allowed after the agreement is saved as draft, so the AI works from real client/company details. Pasted source materials saved with the agreement.
+- Generation only allowed after the agreement is saved as draft. Pasted source materials saved with the agreement.
+- Length constraints removed from AI builder (user request): fixed section-count guidance and output size/token cap dropped; instructions now explicitly state no word/character/section limit — output must fully reflect all pasted detail, never truncate or summarise for brevity.
 - Audit tool routes (`/audit`, `/audit/:token`) kept live; only nav entries removed — route preservation for existing users/tokens.
 - GLP-1 page SEO, route, footer link, sitemap (edge function + admin SitemapPage list), and prerender `STATIC_ROUTES` entry all wired up.
 - Production build passes after all changes.
@@ -37,5 +38,5 @@
 - Footer still links "Clinical Waste Audit" to old `/audit` page — keep or remove?
 - Signing FAQ promises an email that is never sent — fix or remove the promise?
 - GLP-1 pilot wording (6-12 months / 5-15 locations) assumed correct per user brief over sample content.
-- AI builder output quality untested live; prompt may need tuning after first real use (suggested first test: build the 64 Dental Clinic agreement).
+- AI builder output quality untested live; prompt may need tuning after first real use (suggested first test: build the 64 Dental Clinic agreement). If output is still unusually brief despite lifted limits, next tuning step is the model itself.
 - Whether custom agreement documents need PDF/Word export is unresolved.
