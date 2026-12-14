@@ -3,9 +3,10 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
 import { useSiteSettings } from '../../hooks/useSiteSettings';
-import { Save, Send, ExternalLink, Plus, Trash2, Eye, X, Building2, History, ChevronDown, ChevronUp } from 'lucide-react';
+import { Save, Send, ExternalLink, Plus, Trash2, Eye, X, Building2, History, ChevronDown, ChevronUp, Sparkles } from 'lucide-react';
 import { useToastContext } from '../../contexts/ToastContext';
 import AdminLayout from '../../components/admin/AdminLayout';
+import CustomAgreementRenderer, { parseCustomContent } from '../../components/admin/CustomAgreementRenderer';
 
 interface VersionSnapshot {
   client_name: string;
@@ -48,6 +49,12 @@ interface CompanyOverrides {
   override_contact_position: string;
 }
 
+interface CustomContentState {
+  title: string;
+  intro: string;
+  sections: { heading: string; paragraphs?: string[]; bullets?: string[]; table?: string[][] }[];
+}
+
 interface AgreementForm {
   client_name: string;
   client_address: string;
@@ -68,6 +75,7 @@ interface AgreementForm {
   status: string;
   notes: string;
   overrides: CompanyOverrides;
+  use_custom_content: boolean;
 }
 
 const emptyOverrides: CompanyOverrides = {
@@ -117,8 +125,17 @@ export default function ServiceAgreementEditPage() {
     annual_value: '',
     status: 'draft',
     notes: '',
-    overrides: { ...emptyOverrides }
+    overrides: { ...emptyOverrides },
+    use_custom_content: false
   });
+
+  const [showAiBuilder, setShowAiBuilder] = useState(false);
+  const [aiSourceText, setAiSourceText] = useState('');
+  const [aiExtraInstructions, setAiExtraInstructions] = useState('');
+  const [aiAmendText, setAiAmendText] = useState('');
+  const [aiBuilding, setAiBuilding] = useState(false);
+  const [customContent, setCustomContent] = useState<CustomContentState | null>(null);
+  const [customPreviewMode, setCustomPreviewMode] = useState(false);
 
   // Resolved company details: override if non-empty, otherwise fall back to site_settings
   const companyName = form.overrides.override_company_name || settings?.company_legal_name || 'MediWaste LTD';
@@ -180,6 +197,7 @@ export default function ServiceAgreementEditPage() {
           annual_value: data.annual_value?.toString() || '',
           status: data.status,
           notes: data.notes || '',
+          use_custom_content: data.use_custom_content || false,
           overrides: {
             override_company_name: data.override_company_name || '',
             override_company_address: data.override_company_address || '',
@@ -194,6 +212,8 @@ export default function ServiceAgreementEditPage() {
         setSecureToken(data.secure_token);
         setAgreementNumber(data.agreement_number);
         setCurrentVersionNum(data.current_version || 1);
+        setCustomContent(parseCustomContent(data.custom_content));
+        setAiSourceText(data.custom_instructions || '');
       }
     } catch (err: any) {
       setError(err.message);
@@ -328,6 +348,7 @@ export default function ServiceAgreementEditPage() {
             annual_value: parseFloat(form.annual_value) || 0,
             status: statusToUse,
             notes: form.notes,
+            use_custom_content: form.use_custom_content,
             override_company_name: form.overrides.override_company_name || null,
             override_company_address: form.overrides.override_company_address || null,
             override_company_number: form.overrides.override_company_number || null,
@@ -381,6 +402,7 @@ export default function ServiceAgreementEditPage() {
           status: statusToUse,
           notes: form.notes,
           created_by: user.id,
+          use_custom_content: form.use_custom_content,
           override_company_name: form.overrides.override_company_name || null,
           override_company_address: form.overrides.override_company_address || null,
           override_company_number: form.overrides.override_company_number || null,
@@ -448,6 +470,47 @@ export default function ServiceAgreementEditPage() {
 
   const handleSendToClient = async () => {
     await handleSave('sent');
+  };
+
+  const callAgreementAi = async (mode: 'generate' | 'amend') => {
+    if (!id || id === 'create') {
+      toast.error('Save the agreement as a draft first, then use the AI builder');
+      return;
+    }
+    setAiBuilding(true);
+    setError('');
+    try {
+      const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/generate-agreement-content`;
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${import.meta.env.VITE_SUPABASE_ANON_KEY}`,
+        },
+        body: JSON.stringify({
+          agreementId: id,
+          mode,
+          sourceText: aiSourceText,
+          extraInstructions: mode === 'amend' ? aiAmendText : aiExtraInstructions,
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || result.error) {
+        throw new Error(result.error || `Request failed (${response.status})`);
+      }
+      const parsed = parseCustomContent(result.content);
+      if (!parsed) throw new Error('The AI returned an empty agreement');
+      setCustomContent(parsed);
+      setForm((prev) => ({ ...prev, use_custom_content: true }));
+      setAiAmendText('');
+      toast.success(mode === 'amend' ? 'Agreement amended' : 'Custom agreement generated');
+    } catch (err: any) {
+      const message = typeof err?.message === 'string' ? err.message : 'AI generation failed';
+      setError(message);
+      toast.error(message);
+    } finally {
+      setAiBuilding(false);
+    }
   };
 
   const getPublicUrl = () => {
@@ -934,6 +997,114 @@ export default function ServiceAgreementEditPage() {
               </div>
             </div>
 
+            {/* AI Custom Agreement Builder */}
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Sparkles className="w-5 h-5 text-gray-700" />
+                <h2 className="text-xl font-bold text-gray-900">Customise with AI</h2>
+                {form.use_custom_content && customContent && (
+                  <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-700">Custom agreement active</span>
+                )}
+              </div>
+              <p className="text-sm text-gray-500 mb-4">
+                Paste the client's emails, your quotes and any instructions — the AI builds a bespoke agreement document
+                (pricing, specific waste streams, exclusions and all). When active, the client's agreement page shows this
+                custom document instead of the standard template. Save the agreement as a draft first, then generate.
+              </p>
+
+              <div className="flex flex-wrap gap-3 mb-6">
+                <button
+                  type="button"
+                  onClick={() => setShowAiBuilder(!showAiBuilder)}
+                  className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 transition-colors"
+                >
+                  {showAiBuilder ? 'Hide builder' : (form.use_custom_content && customContent ? 'Edit source materials' : 'Open builder')}
+                </button>
+                {form.use_custom_content && customContent && (
+                  <button
+                    type="button"
+                    onClick={() => setCustomPreviewMode(!customPreviewMode)}
+                    className="flex items-center gap-2 px-4 py-2 border border-gray-300 rounded hover:bg-gray-50 transition-colors"
+                  >
+                    <Eye className="w-4 h-4" />
+                    {customPreviewMode ? 'Preview standard template' : 'Preview custom document'}
+                  </button>
+                )}
+                {form.use_custom_content && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, use_custom_content: false })}
+                    className="px-4 py-2 text-red-600 border border-red-200 rounded hover:bg-red-50 transition-colors"
+                  >
+                    Use standard template instead
+                  </button>
+                )}
+              </div>
+
+              {showAiBuilder && (
+                <div className="border border-gray-200 rounded-lg p-6 bg-gray-50 space-y-4">
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Source materials (emails, quotes, instructions)
+                    </label>
+                    <textarea
+                      value={aiSourceText}
+                      onChange={(e) => setAiSourceText(e.target.value)}
+                      rows={12}
+                      className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-transparent font-mono text-sm"
+                      placeholder="Paste the email history, quotes and any instructions here..."
+                    />
+                    <p className="text-xs text-gray-500 mt-1">These are stored with the agreement and reused when the AI amends it later.</p>
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Additional instructions (optional)
+                    </label>
+                    <textarea
+                      value={aiExtraInstructions}
+                      onChange={(e) => setAiExtraInstructions(e.target.value)}
+                      rows={4}
+                      className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                      placeholder="e.g. Include the per-collection pricing incl. VAT, exclude sanitary waste, client supplies own sharps bins..."
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => callAgreementAi('generate')}
+                    disabled={aiBuilding || !id || id === 'create'}
+                    className="flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded font-semibold transition-colors disabled:opacity-50"
+                  >
+                    <Sparkles className="w-4 h-4" />
+                    {aiBuilding ? 'Building agreement...' : 'Generate custom agreement'}
+                  </button>
+
+                  {form.use_custom_content && customContent && (
+                    <div className="pt-4 border-t border-gray-200">
+                      <label className="block text-sm font-medium text-gray-700 mb-2">
+                        Amend the existing custom agreement
+                      </label>
+                      <textarea
+                        value={aiAmendText}
+                        onChange={(e) => setAiAmendText(e.target.value)}
+                        rows={4}
+                        className="w-full px-4 py-2 border border-gray-300 rounded focus:ring-2 focus:ring-red-500 focus:border-transparent"
+                        placeholder="e.g. Change the fee to £160.00 + VAT per collection and add a 3-5 working days supply delivery clause"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => callAgreementAi('amend')}
+                        disabled={aiBuilding || !aiAmendText.trim()}
+                        className="mt-3 flex items-center gap-2 bg-gray-600 hover:bg-gray-700 text-white px-6 py-2 rounded font-semibold transition-colors disabled:opacity-50"
+                      >
+                        <Sparkles className="w-4 h-4" />
+                        {aiBuilding ? 'Amending...' : 'Apply amendment'}
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
             {/* Internal Notes */}
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
@@ -1080,6 +1251,40 @@ export default function ServiceAgreementEditPage() {
 
             <div className="p-8 max-h-[80vh] overflow-y-auto">
               {/* Agreement Document Preview */}
+              {customPreviewMode && customContent && form.use_custom_content ? (
+                <div className="bg-white rounded-lg border border-gray-200 p-8 md:p-12">
+                  <div className="flex justify-between items-start mb-8 pb-8 border-b">
+                    <div>
+                      <img src="/new-mediwaste-logoV1.svg" alt="MediWaste" className="h-12 mb-4" />
+                      <p className="text-sm text-gray-600">Agreement No: {agreementNumber || 'SLA-XXXX-XXXX'}</p>
+                      <p className="text-sm text-gray-600">Date: {form.effective_date ? new Date(form.effective_date).toLocaleDateString('en-GB') : new Date().toLocaleDateString()}</p>
+                    </div>
+                  </div>
+                  <h1 className="text-3xl font-bold text-gray-900 mb-8 text-center">{customContent.title || 'Service Agreement'}</h1>
+                  <div className="space-y-8 text-gray-700">
+                    <div>
+                      <p className="font-semibold text-gray-900 mb-4">This Service Agreement is made between:</p>
+                      <div className="mb-6">
+                        <p className="font-semibold text-gray-900">Supplier:</p>
+                        <p>{companyName}</p>
+                        <p>{companyAddress}</p>
+                        <p>Company No: {companyNumber}</p>
+                        <p>Contact: {contactName} – {contactEmail} / {contactPhone}</p>
+                      </div>
+                      <div>
+                        <p className="font-semibold text-gray-900">Client:</p>
+                        <p className="font-medium">{form.client_name || '[Client Name]'}</p>
+                        <p>{form.client_address || '[Client Address]'}</p>
+                        <p>Contact: {form.contact_name || '[Contact Name]'} – {form.contact_email || '[Email]'} / {form.contact_phone || '[Phone]'}</p>
+                      </div>
+                    </div>
+                    <CustomAgreementRenderer content={customContent} />
+                    <div className="mt-12 pt-8 border-t">
+                      <p className="text-sm text-gray-500">Signature blocks appear on the client's agreement page.</p>
+                    </div>
+                  </div>
+                </div>
+              ) : (
               <div className="bg-white rounded-lg border border-gray-200 p-8 md:p-12">
                 {/* Header */}
                 <div className="flex justify-between items-start mb-8 pb-8 border-b">
@@ -1243,6 +1448,7 @@ export default function ServiceAgreementEditPage() {
                   </div>
                 </div>
               </div>
+              )}
             </div>
 
             <div className="sticky bottom-0 bg-gray-50 border-t px-6 py-4 flex justify-end gap-3 rounded-b-lg">

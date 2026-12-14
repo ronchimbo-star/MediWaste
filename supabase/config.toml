@@ -99,3 +99,6 @@ verify_jwt = false
 
 [functions.ping-indexnow]
 verify_jwt = true
+
+[functions.generate-agreement-content]
+verify_jwt = true

@@ -6,6 +6,7 @@ import { CheckCircle, XCircle, Download, Printer, Mail, Phone, HelpCircle } from
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
+import CustomAgreementRenderer, { parseCustomContent } from '../components/admin/CustomAgreementRenderer';
 
 interface WasteItem {
   description: string;
@@ -49,6 +50,8 @@ interface ServiceAgreement {
   override_contact_email: string | null;
   override_contact_phone: string | null;
   override_contact_position: string | null;
+  use_custom_content: boolean;
+  custom_content: unknown;
 }
 
 export default function ServiceAgreementPage() {
@@ -65,6 +68,7 @@ export default function ServiceAgreementPage() {
     position: '',
     date: new Date().toISOString().split('T')[0]
   });
+  const [customContent, setCustomContent] = useState<ReturnType<typeof parseCustomContent>>(null);
 
   const companyName = agreement?.override_company_name || settings?.company_legal_name || 'MediWaste LTD';
   const companyAddress = agreement?.override_company_address || settings?.company_registered_address || 'Unit 2 Capital Industrial Estate, Crabtree Manorway South, Belvedere, Kent, DA17 6BJ';
@@ -94,6 +98,7 @@ export default function ServiceAgreementPage() {
         setError('Service agreement not found');
       } else {
         setAgreement(data);
+        setCustomContent(data.use_custom_content ? parseCustomContent(data.custom_content) : null);
       }
     } catch (err: any) {
       setError(err.message);
@@ -325,6 +330,11 @@ export default function ServiceAgreementPage() {
                 </div>
               </div>
 
+              {/* Custom AI-generated sections (replace standard sections 1-6) */}
+              {customContent ? (
+                <CustomAgreementRenderer content={customContent} />
+              ) : (
+              <>
               {/* Section 1 */}
               <div>
                 <h2 className="text-xl font-bold text-gray-900 mb-3">1. Services Provided</h2>
@@ -426,6 +436,8 @@ export default function ServiceAgreementPage() {
                   <li>If we miss a scheduled collection without 24 hours' notice, the next collection is free.</li>
                 </ul>
               </div>
+              </>
+              )}
 
               {/* Signatures */}
               <div className="mt-12 pt-8 border-t">
