@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { createClient } from "npm:@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -13,6 +14,7 @@ interface Product {
 }
 
 interface QuoteSubmission {
+  id: string;
   business_name: string;
   contact_name: string;
   email: string;
@@ -24,31 +26,37 @@ interface QuoteSubmission {
   additional_info?: string;
 }
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (character) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[character] || character);
+}
+
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") {
-    return new Response(null, {
-      status: 200,
-      headers: corsHeaders,
-    });
+    return new Response(null, { status: 200, headers: corsHeaders });
   }
 
   try {
     const submission: QuoteSubmission = await req.json();
-
-    const resendApiKey = Deno.env.get("RESEND_API_KEY");
-    if (!resendApiKey) {
-      throw new Error("RESEND_API_KEY is not configured");
-    }
+    const supabase = createClient(
+      Deno.env.get("SUPABASE_URL")!,
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
+    );
 
     const productsHtml = submission.products
       .map(
         (product) => `
         <tr>
-          <td style="border: 1px solid #ddd; padding: 8px;">${product.type}</td>
-          <td style="border: 1px solid #ddd; padding: 8px;">${product.size}</td>
-          <td style="border: 1px solid #ddd; padding: 8px;">${product.quantity}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(product.type)}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(product.size)}</td>
+          <td style="border: 1px solid #ddd; padding: 8px;">${escapeHtml(product.quantity)}</td>
         </tr>
-      `
+      `,
       )
       .join("");
 
@@ -56,15 +64,15 @@ Deno.serve(async (req: Request) => {
       <h2>New Quote Request</h2>
 
       <h3>Business Information</h3>
-      <p><strong>Business Name:</strong> ${submission.business_name}</p>
-      <p><strong>Contact Name:</strong> ${submission.contact_name}</p>
-      <p><strong>Email:</strong> ${submission.email}</p>
-      <p><strong>Phone:</strong> ${submission.phone}</p>
-      <p><strong>Postcode:</strong> ${submission.postcode}</p>
+      <p><strong>Business Name:</strong> ${escapeHtml(submission.business_name)}</p>
+      <p><strong>Contact Name:</strong> ${escapeHtml(submission.contact_name)}</p>
+      <p><strong>Email:</strong> ${escapeHtml(submission.email)}</p>
+      <p><strong>Phone:</strong> ${escapeHtml(submission.phone)}</p>
+      <p><strong>Postcode:</strong> ${escapeHtml(submission.postcode)}</p>
 
       <h3>Service Details</h3>
-      <p><strong>Service Type:</strong> ${submission.service_type}</p>
-      <p><strong>Collection Frequency:</strong> ${submission.frequency}</p>
+      <p><strong>Service Type:</strong> ${escapeHtml(submission.service_type)}</p>
+      <p><strong>Collection Frequency:</strong> ${escapeHtml(submission.frequency)}</p>
 
       <h3>Products Required</h3>
       <table style="border-collapse: collapse; width: 100%; margin: 20px 0;">
@@ -82,56 +90,52 @@ Deno.serve(async (req: Request) => {
 
       ${submission.additional_info ? `
         <h3>Additional Information</h3>
-        <p>${submission.additional_info.replace(/\n/g, '<br>')}</p>
-      ` : ''}
+        <p>${escapeHtml(submission.additional_info).replace(/\n/g, "<br>")}</p>
+      ` : ""}
 
       <hr>
       <p style="color: #666; font-size: 12px;">Submitted via MediWaste Quote Form</p>
     `;
 
-    const resendResponse = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${resendApiKey}`,
-      },
-      body: JSON.stringify({
-        from: "MediWaste <hello@mediwaste.co.uk>",
-        to: ["ronchimbo@gmail.com"],
+    const { data, error } = await supabase
+      .from("email_queue")
+      .insert({
+        to_email: "ronchimbo@gmail.com",
+        from_name: "Sarah Benson",
+        from_email: "sarah.benson@mediwaste.co.uk",
+        reply_to: submission.email,
         subject: `New Quote Request from ${submission.business_name}`,
         html: emailHtml,
-        reply_to: submission.email,
-      }),
-    });
+        category: "quote_request",
+        entity_type: "quote_requests",
+        entity_id: submission.id,
+      })
+      .select("id")
+      .maybeSingle();
 
-    if (!resendResponse.ok) {
-      const error = await resendResponse.text();
-      console.error("Resend API error:", error);
-      throw new Error(`Failed to send email: ${error}`);
-    }
-
-    const data = await resendResponse.json();
+    if (error) throw new Error(`Could not queue quote notification: ${error.message}`);
 
     return new Response(
-      JSON.stringify({ success: true, messageId: data.id }),
+      JSON.stringify({ success: true, queueId: data?.id ?? null }),
       {
         headers: {
           ...corsHeaders,
           "Content-Type": "application/json",
         },
-      }
+      },
     );
   } catch (error) {
-    console.error("Error:", error);
+    const message = error instanceof Error ? error.message : "Unexpected error";
+    console.error("Quote notification error:", message);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: message }),
       {
         status: 500,
         headers: {
           ...corsHeaders,
           "Content-Type": "application/json",
         },
-      }
+      },
     );
   }
 });

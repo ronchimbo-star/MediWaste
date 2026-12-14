@@ -104,23 +104,6 @@ export default function QuoteForm() {
 
       if (insertError) throw insertError;
 
-      try {
-        const apiUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/send-quote-email`;
-        const emailResponse = await fetch(apiUrl, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(submissionData),
-        });
-
-        if (!emailResponse.ok) {
-          console.error('Email notification failed:', await emailResponse.text());
-        }
-      } catch (emailErr) {
-        console.error('Failed to send email notification:', emailErr);
-      }
-
       window.scrollTo({ top: 0, behavior: 'smooth' });
       setSuccess(true);
       setFormData({
