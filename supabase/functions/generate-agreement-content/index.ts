@@ -88,6 +88,9 @@ Rewrite the full agreement applying the amendments. Return ONLY valid JSON in ex
 }
 Rules:
 - There is NO word count, character limit or section limit. Cover everything the instructions and source materials require, in as much detail as they demand — never truncate, summarise or omit detail to keep the document short.
+- Use paragraphs for explanatory clauses, bullets for separate obligations, services or exclusions, and tables for genuinely tabular information such as fees. Do not repeat the same fact in a paragraph, bullet and table.
+- In Services Provided, use one bullet per waste stream, including its EWC code where available. Use separate labelled bullets for the collection address, container supply, documentation and excluded services rather than comma-separated lists.
+- In any Fees & Charges section, put each price in one clear table only. Use short paragraphs for payment terms or collection rules, but do not repeat the table prices in prose or bullets.
 - Include sections covering the services, collection model, fees (if provided), term and cancellation, obligations, liability and anything else the instructions require. Number the headings.
 - Every instruction in the amendment notes must be reflected. Never contradict the amendment notes.
 - UK English, plain wording suitable for a small business owner, no marketing fluff.`;
@@ -112,8 +115,9 @@ Return ONLY valid JSON in exactly this shape:
 }
 Rules:
 - There is NO word count, character limit or section limit. Reflect every detail in the source materials — quotes, prices, schedules, exclusions and negotiated points — in full. Never truncate, summarise or omit content to keep the document short.
-- Include sections covering the services, collection model, fees (if the source materials give pricing), term and cancellation, obligations, liability, plus anything the materials demand (e.g. excluded services, container supply, delivery of supplies). Number the headings.
-- Where the materials give prices, set them out exactly as quoted (e.g. "£150.00 + VAT (£180.00 inc. VAT) per collection") in a dedicated Fees & Charges section or table.
+- Use paragraphs for explanatory clauses, bullets for separate obligations, services or exclusions, and tables for genuinely tabular information such as fees. Do not repeat the same fact in a paragraph, bullet and table.
+- In Services Provided, use one bullet per waste stream, including its EWC code where available. Use separate labelled bullets for the collection address, container supply, documentation and excluded services rather than comma-separated lists.
+- When the source materials give prices, set each price out exactly as quoted in one clear Fees & Charges table only. Use short paragraphs for payment terms or collection rules, but do not repeat the table prices in prose or bullets.
 - Follow the client's negotiated position in the emails: if they rejected Flexi/prepaid terms, do not mention Flexi, prepaid collections, pro-rata refunds or admin fees.
 - If the materials say an existing service is excluded or quoted separately, state that exclusion explicitly.
 - Anything the materials do not cover, leave consistent with the agreement record context; do not invent prices or commitments.
