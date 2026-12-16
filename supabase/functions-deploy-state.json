@@ -63,7 +63,7 @@
     },
     "process-email-queue": {
       "hasChanged": false,
-      "hash": "2275c47bf53c6f6bbf0488b4fe3c62fb94603ebabbdd4d24868e9e5537120db8"
+      "hash": "bee8ed57a0db7baedd980d0dc260e8d8cbcb3a0d174e6c12c988c5008f7813de"
     },
     "reset-financial-pin": {
       "hasChanged": false,
@@ -95,7 +95,7 @@
     },
     "send-quote-email": {
       "hasChanged": false,
-      "hash": "14103038bfa3dee29fda48fabaaebba0ec78a05e1625ae37dafd48f48bae3372"
+      "hash": "25c8862ef6460d881c343cc1d26d5dbe264ea631d7c669353204d77bcc66dc2b"
     },
     "send-service-agreement-email": {
       "hasChanged": false,

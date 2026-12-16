@@ -9,6 +9,13 @@ const corsHeaders = {
 const BATCH_SIZE = 20;
 const STALE_SENDING_MINUTES = 10;
 
+const RESEND_EMAIL_RE = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/;
+const SAFE_REPLY_TO = "sarah.benson@mediwaste.co.uk";
+
+function safeReplyTo(value: string | null): string | undefined {
+  return value && RESEND_EMAIL_RE.test(value.trim()) ? value.trim() : undefined;
+}
+
 type QueueRow = {
   id: string;
   to_email: string;
@@ -104,7 +111,7 @@ Deno.serve(async (req: Request) => {
             to: [row.to_email],
             subject: row.subject,
             html: row.html,
-            ...(row.reply_to ? { reply_to: row.reply_to } : {}),
+            ...(safeReplyTo(row.reply_to) ? { reply_to: safeReplyTo(row.reply_to) } : {}),
           }),
         });
 

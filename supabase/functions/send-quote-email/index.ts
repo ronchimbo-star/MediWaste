@@ -103,7 +103,9 @@ Deno.serve(async (req: Request) => {
         to_email: "ronchimbo@gmail.com",
         from_name: "Sarah Benson",
         from_email: "sarah.benson@mediwaste.co.uk",
-        reply_to: submission.email,
+        reply_to: submission.email && /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/.test(submission.email.trim())
+          ? submission.email.trim()
+          : undefined,
         subject: `New Quote Request from ${submission.business_name}`,
         html: emailHtml,
         category: "quote_request",
