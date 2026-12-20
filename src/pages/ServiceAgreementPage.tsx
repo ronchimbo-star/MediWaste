@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import { useSiteSettings } from '../hooks/useSiteSettings';
-import { CheckCircle, XCircle, Download, Printer, Mail, Phone, HelpCircle } from 'lucide-react';
+import { CheckCircle, XCircle, Download, Printer, Mail, Phone, HelpCircle, ShieldAlert } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 import SEO from '../components/SEO';
@@ -52,6 +52,7 @@ interface ServiceAgreement {
   override_contact_position: string | null;
   use_custom_content: boolean;
   custom_content: unknown;
+  under_review: boolean;
 }
 
 export default function ServiceAgreementPage() {
@@ -224,6 +225,43 @@ export default function ServiceAgreementPage() {
   const isAccepted = agreement.status === 'accepted';
   const isDeclined = agreement.status === 'declined';
   const canTakeAction = agreement.status === 'sent';
+
+  if (agreement.under_review) {
+    return (
+      <>
+        <SEO
+          title="Service Agreement Under Review - MediWaste"
+          description="This service agreement is currently under review"
+          canonical={`https://mediwaste.co.uk/service-agreement/${token}`}
+          noindex={true}
+        />
+        <Header />
+        <div className="min-h-[60vh] bg-gray-50 flex items-center justify-center py-16">
+          <div className="bg-white rounded-lg shadow-sm border border-amber-200 max-w-lg w-full mx-4 p-10 text-center">
+            <ShieldAlert className="w-14 h-14 text-amber-500 mx-auto mb-5" />
+            <h1 className="text-2xl font-bold text-gray-900 mb-3">Agreement Under Review</h1>
+            <p className="text-gray-600 leading-relaxed mb-8">
+              This service agreement is currently being reviewed by our team and is not
+              available at the moment. Please contact your account manager to discuss
+              the next steps before proceeding.
+            </p>
+            <div className="bg-gray-50 rounded-lg p-6 text-left">
+              <p className="font-semibold text-gray-900 mb-3">Your account manager</p>
+              <p className="flex items-center gap-2 text-gray-700 mb-2">
+                <Mail className="w-4 h-4 text-red-600" />
+                <a href={`mailto:${contactEmail}`} className="text-red-600 hover:underline">{contactEmail}</a>
+              </p>
+              <p className="flex items-center gap-2 text-gray-700">
+                <Phone className="w-4 h-4 text-red-600" />
+                <a href={`tel:${contactPhone.replace(/\s/g, '')}`} className="text-red-600 hover:underline">{contactPhone}</a>
+              </p>
+            </div>
+          </div>
+        </div>
+        <Footer />
+      </>
+    );
+  }
 
   return (
     <>

@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase';
 import { useAuth } from '../../hooks/useAuth';
-import { Plus, Search, FileText, CheckCircle, XCircle, Clock, ExternalLink, FileEdit as Edit, Trash2, Filter } from 'lucide-react';
+import { Plus, Search, FileText, CheckCircle, XCircle, Clock, ExternalLink, FileEdit as Edit, Trash2, Filter, EyeOff, Eye, ShieldAlert } from 'lucide-react';
 import { useToastContext } from '../../contexts/ToastContext';
 import AdminLayout from '../../components/admin/AdminLayout';
 
@@ -23,6 +23,7 @@ interface ServiceAgreement {
   created_at: string;
   accepted_at: string | null;
   declined_at: string | null;
+  under_review: boolean;
 }
 
 export default function ServiceAgreementsPage() {
@@ -109,6 +110,28 @@ export default function ServiceAgreementsPage() {
   const copyToClipboard = (text: string) => {
     navigator.clipboard.writeText(text);
     toast.success('Link copied to clipboard');
+  };
+
+  const toggleUnderReview = async (agreement: ServiceAgreement) => {
+    const newValue = !agreement.under_review;
+    try {
+      const { error } = await supabase
+        .from('service_agreements')
+        .update({ under_review: newValue })
+        .eq('id', agreement.id);
+
+      if (error) throw error;
+
+      setAgreements(agreements.map((a) =>
+        a.id === agreement.id ? { ...a, under_review: newValue } : a
+      ));
+      toast.success(newValue
+        ? 'Agreement hidden from client — link now shows "Under Review"'
+        : 'Agreement is visible to the client again');
+    } catch (error) {
+      console.error('Error updating agreement visibility:', error);
+      toast.error('Failed to update agreement visibility');
+    }
   };
 
   const getStatusBadge = (status: string) => {
@@ -329,6 +352,14 @@ export default function ServiceAgreementsPage() {
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         {getStatusBadge(agreement.status)}
+                        {agreement.under_review && (
+                          <div className="mt-1">
+                            <span className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-amber-100 text-amber-800">
+                              <ShieldAlert className="w-3 h-3" />
+                              Under Review
+                            </span>
+                          </div>
+                        )}
                       </td>
                       <td className="px-6 py-4 whitespace-nowrap">
                         <div className="text-sm text-gray-900">
@@ -360,6 +391,13 @@ export default function ServiceAgreementsPage() {
                             title="Copy public link"
                           >
                             <ExternalLink className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => toggleUnderReview(agreement)}
+                            className={agreement.under_review ? 'text-amber-600 hover:text-amber-900' : 'text-gray-600 hover:text-gray-900'}
+                            title={agreement.under_review ? 'Make agreement visible to client again' : 'Hide agreement from client (show Under Review message)'}
+                          >
+                            {agreement.under_review ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
                           </button>
                           <Link
                             to={`/admin/service-agreements/edit/${agreement.id}`}
