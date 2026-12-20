@@ -247,13 +247,9 @@ export default function ServiceAgreementPage() {
             </p>
             <div className="bg-gray-50 rounded-lg p-6 text-left">
               <p className="font-semibold text-gray-900 mb-3">Your account manager</p>
-              <p className="flex items-center gap-2 text-gray-700 mb-2">
+              <p className="flex items-center gap-2 text-gray-700">
                 <Mail className="w-4 h-4 text-red-600" />
                 <a href={`mailto:${contactEmail}`} className="text-red-600 hover:underline">{contactEmail}</a>
-              </p>
-              <p className="flex items-center gap-2 text-gray-700">
-                <Phone className="w-4 h-4 text-red-600" />
-                <a href={`tel:${contactPhone.replace(/\s/g, '')}`} className="text-red-600 hover:underline">{contactPhone}</a>
               </p>
             </div>
           </div>
