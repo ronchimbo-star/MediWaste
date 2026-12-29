@@ -19,17 +19,18 @@
 - Home page has "GLP-1 Sharps Safe Return Network" section linking to `/glp1-sharps-safe-return`. Audit Builder/lead-magnet home sections and header "Waste Audit" links removed.
 - Admin agreement edit page has a "Customise with AI" panel: paste area, extra-instructions field, generate button, side-by-side standard vs custom preview, fallback toggle, "Apply amendment" box.
 - Custom agreement documents render as structured labelled lists — labels as clean subheadings (no bullet markers), only waste streams as bullets. User explicitly values clear list formatting.
+- **Audit report PDF styling:** decorative backgrounds (risk pills, numbered circles) misaligned in generated PDFs and were removed in favour of plain bold colour-coded text — user's explicit preference. Risk ratings/severity labels: red = high, orange = medium, green = low. Recommendation numbers: bold red, no circle. Priority labels as bold coloured text (red/orange/blue). Subtle coloured card tints retained; logo renders fine. Prefer simple bold coloured text over background chips in PDF output generally.
 
 ## Decisions, constraints & rationale
 
 - AI agreement customisation: agreements store an AI-generated custom document (JSONB) alongside the standard 6-section template; custom document replaces sections 1-6 on client-facing page when active; signing flow unchanged. Generation only after agreement saved as draft; pasted materials saved with agreement. Prompt tuned using 64 Dental Clinic amendments as reference; length constraints removed — output must fully reflect all pasted detail.
-- Renderer-side de-duplication/formatting fixes (from 64 Dental draft feedback): waste streams as individual bullets with duplicates merged; fee table is single price source (fee sentences suppressed when in table); decimal-price sentence splitting fixed; label matching normalised; service labels render as subheadings, not bullets. Prompt-side rules forbid repeating info across block types.
-- **Agreement "Under Review" unpublishing:** agreements have a separate under-review flag independent of lifecycle status (sent/accepted/declined). When flagged, the client link shows an "Agreement Under Review" screen ("contact your account manager" + contact details from agreement contact overrides or site-wide defaults) instead of the document; the client also cannot accept/decline — blocked at the database rule level, not just the UI. Admin Service Agreements list has an eye toggle (hide/show) and an amber "Under Review" marker per row. Motivation: pull back unresponsive agreement links (not acknowledged, unpaid) so clients must talk to admin first. Hiding takes effect immediately; UI change needs site publish.
+- Renderer-side de-duplication/formatting fixes (from 64 Dental draft feedback): waste streams as individual bullets with duplicates merged; fee table is single price source; decimal-price sentence splitting fixed; label matching normalised; service labels render as subheadings. Prompt-side rules forbid repeating info across block types.
+- **Agreement "Under Review" unpublishing:** separate under-review flag independent of lifecycle status. When flagged, client link shows an "Agreement Under Review" screen (contact details from agreement overrides or site-wide defaults); accept/decline blocked at database rule level, not just UI. Admin list has eye toggle (hide/show) and amber "Under Review" marker. Motivation: force contact on unresponsive agreement links. Hiding takes effect immediately; UI change needs site publish.
 - Audit tool routes (`/audit`, `/audit/:token`) kept live; only nav entries removed.
 - GLP-1 page SEO, route, footer link, sitemap, prerender entry all wired.
-- **Email notifications:** quote-form submissions queue a detailed email via a database trigger; an every-minute cron delivers through a durable email queue with retries; recipient is a Gmail address (see secure storage). 27 missed notifications were backfilled; all 42 queued emails sent successfully.
-- Fixed two scheduled jobs (Gmail-to-app sync and weekday email briefing) that pointed at a stale old project URL; four scheduled jobs now active. Gmail sync runs Sundays; correspondence syncs into the app.
-- Production build passes; queue drain verified.
+- **Email notifications:** quote-form submissions queue a detailed email via a database trigger; an every-minute cron delivers through a durable email queue with retries; recipient is a Gmail address (see secure storage). 27 missed notifications backfilled; all 42 queued emails sent.
+- Fixed two scheduled jobs pointing at a stale old project URL; four scheduled jobs now active. Gmail sync runs Sundays.
+- Audit report PDF: replaced background-based badges with text-only styling; type check and production build pass.
 
 ## Open questions & assumptions
 
@@ -39,4 +40,4 @@
 - AI builder output quality untested live; if still brief despite lifted limits, next tuning step is the model itself.
 - PDF/Word export for custom agreements unresolved.
 - User has not yet confirmed receipt of the 27 catch-up emails (esp. Wakeup Makeup) or the resumed Sunday Gmail sync.
-- Not browser-tested: agreement AI builder output, under-review toggle/screen on live links, PDF rendering, layout, pagination UI.
+- Not yet confirmed: user needs to republish and download a fresh audit report PDF to verify the new text-only styling (assistant couldn't visually inspect).
