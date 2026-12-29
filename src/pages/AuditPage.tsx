@@ -98,7 +98,7 @@ function RiskBadge({ rating }: { rating: string }) {
     critical: { cls: 'bg-purple-100 text-purple-800 border-purple-300', label: 'Critical Risk' },
   };
   const s = map[rating] || map.medium;
-  return <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-semibold border ${s.cls}`}>{s.label}</span>;
+  return <span className={`inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap gap-1.5 px-3 rounded-full text-sm font-semibold leading-none border ${s.cls}`}>{s.label}</span>;
 }
 
 // ─── Progress bar ──────────────────────────────────────────────────────────────
@@ -893,9 +893,11 @@ export default function AuditPage() {
                   <div ref={reportRef} id="audit-report-pdf" className="space-y-6">
                     {/* Report letterhead */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6">
-                      <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
-                        <img src="/new-mediwaste-logoV1.svg" alt="MediWaste" style={{ height: '40px', objectFit: 'contain' }} />
-                        <div className="text-right text-sm text-gray-500">
+                      <div className="flex items-center justify-between gap-4 mb-6 pb-4 border-b border-gray-100">
+                        <div className="min-w-0 flex-1">
+                          <img src="/new-mediwaste-logoV1.svg" alt="MediWaste" className="block h-10 w-[168px] max-w-full shrink-0 object-contain" />
+                        </div>
+                        <div className="shrink-0 text-right text-sm text-gray-500">
                           <p className="font-semibold text-gray-900">Clinical Waste Audit Report</p>
                           <p>{new Date().toLocaleDateString('en-GB', { day: '2-digit', month: 'long', year: 'numeric' })}</p>
                         </div>
@@ -918,8 +920,8 @@ export default function AuditPage() {
 
                       {/* Risk score bar */}
                       <div className="bg-gray-50 rounded-lg p-4 mb-6">
-                        <div className="flex items-center justify-between mb-2">
-                          <span className="text-sm font-semibold text-gray-700">Overall Compliance Risk Score</span>
+                        <div className="flex items-center justify-between gap-3 mb-2">
+                          <span className="min-w-0 text-sm font-semibold text-gray-700">Overall Compliance Risk Score</span>
                           <div className="flex items-center gap-2">
                             <span className="text-lg font-bold text-gray-900">{report.risk_score}/100</span>
                             <RiskBadge rating={report.risk_rating || 'medium'} />
@@ -940,7 +942,7 @@ export default function AuditPage() {
                       {/* Executive summary */}
                       <div className="mb-6">
                         <h3 className="font-bold text-gray-900 text-base mb-3 flex items-center gap-2">
-                          <FileText size={16} className="text-red-600" /> Executive Summary
+                          <FileText size={16} className="shrink-0 text-red-600" /> Executive Summary
                         </h3>
                         <div className="text-sm text-gray-700 leading-relaxed bg-gray-50 rounded-lg p-4">
                           {(report.executive_summary || '').split('\n').filter(Boolean).map((para: string, i: number) => (
@@ -953,7 +955,7 @@ export default function AuditPage() {
                       {(report.compliance_risks || []).length > 0 && (
                         <div className="mb-6">
                           <h3 className="font-bold text-gray-900 text-base mb-3 flex items-center gap-2">
-                            <AlertTriangle size={16} className="text-amber-500" /> Compliance Risks Identified
+                            <AlertTriangle size={16} className="shrink-0 text-amber-500" /> Compliance Risks Identified
                           </h3>
                           <div className="space-y-3">
                             {(report.compliance_risks || []).map((risk: any, i: number) => {
@@ -962,12 +964,14 @@ export default function AuditPage() {
                                 <div key={i} className={`audit-pdf-risk border rounded-lg p-4 ${sev[risk.severity] || sev.medium}`}>
                                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-1">
                                     <p className="min-w-0 flex-1 font-semibold text-gray-900 text-sm">{risk.title}</p>
-                                    <span className="inline-flex items-center leading-4 text-xs font-medium uppercase px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600 shrink-0">{risk.severity}</span>
+                                    <span className="inline-flex h-6 shrink-0 items-center justify-center whitespace-nowrap leading-none text-xs font-medium uppercase px-2.5 rounded bg-white border border-gray-200 text-gray-600">{risk.severity}</span>
                                   </div>
                                   <p className="text-sm text-gray-700 mb-2">{risk.description}</p>
-                                  {risk.regulation && <p className="text-xs text-gray-500 mb-2 flex items-center gap-1"><Info size={10} /> {risk.regulation}</p>}
+                                  {risk.regulation && (
+                                    <p className="text-xs text-gray-500 mb-2 flex items-center gap-1"><Info size={10} className="shrink-0" /> {risk.regulation}</p>
+                                  )}
                                   <div className="flex items-start gap-1.5">
-                                    <ArrowRight size={12} className="text-gray-500 mt-0.5 flex-shrink-0" />
+                                    <ArrowRight size={12} className="text-gray-500 mt-0.5 shrink-0" />
                                     <p className="text-sm text-gray-700"><strong>Action: </strong>{risk.action}</p>
                                   </div>
                                 </div>
@@ -981,7 +985,7 @@ export default function AuditPage() {
                       {(report.waste_stream_breakdown || []).length > 0 && (
                         <div className="mb-6">
                           <h3 className="font-bold text-gray-900 text-base mb-3 flex items-center gap-2">
-                            <Syringe size={16} className="text-red-600" /> Waste Stream Breakdown
+                            <Syringe size={16} className="shrink-0 text-red-600" /> Waste Stream Breakdown
                           </h3>
                           <div className="overflow-x-auto">
                             <table className="w-full text-sm border-collapse">
@@ -1014,7 +1018,7 @@ export default function AuditPage() {
                       {(report.recommendations || []).length > 0 && (
                         <div>
                           <h3 className="font-bold text-gray-900 text-base mb-3 flex items-center gap-2">
-                            <Star size={16} className="text-amber-500" /> Recommendations
+                            <Star size={16} className="shrink-0 text-amber-500" /> Recommendations
                           </h3>
                           <div className="space-y-3">
                             {(report.recommendations || []).map((rec: any, i: number) => {
@@ -1030,11 +1034,11 @@ export default function AuditPage() {
                                     <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold leading-none">{i + 1}</span>
                                     <div className="min-w-0 flex-1">
                                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
-                                        <p className="min-w-0 font-semibold text-gray-900 text-sm">{rec.title}</p>
-                                        <span className={`inline-flex items-center leading-4 text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${p.cls}`}>{p.label}</span>
+                                        <p className="min-w-0 flex-1 font-semibold text-gray-900 text-sm">{rec.title}</p>
+                                        <span className={`inline-flex h-6 shrink-0 items-center justify-center leading-none text-xs px-2.5 rounded-full font-medium whitespace-nowrap ${p.cls}`}>{p.label}</span>
                                       </div>
                                       <p className="text-sm text-gray-700 mb-1">{rec.description}</p>
-                                      {rec.benefit && <p className="text-xs text-green-700 flex items-center gap-1"><CheckCircle size={10} /> {rec.benefit}</p>}
+                                      {rec.benefit && <p className="text-xs text-green-700 flex items-center gap-1"><CheckCircle size={10} className="shrink-0" /> {rec.benefit}</p>}
                                     </div>
                                   </div>
                                 </div>

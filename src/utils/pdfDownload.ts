@@ -43,14 +43,6 @@ export async function renderElementToPDF(opts: PdfOptions): Promise<void> {
   clone.style.border = 'none';
   clone.style.borderRadius = '0';
 
-  clone.querySelectorAll('img').forEach((img) => {
-    (img as HTMLImageElement).style.maxWidth = '100%';
-    (img as HTMLImageElement).style.maxHeight = '200px';
-    (img as HTMLImageElement).style.height = 'auto';
-    (img as HTMLImageElement).style.objectFit = 'contain';
-    (img as HTMLImageElement).style.display = 'block';
-  });
-
   // Mark elements with pageBreakBefore/page-break-before:always to start on a new page
   const forcedBreakEls = clone.querySelectorAll('[style*="page-break-before"], [style*="breakBefore"]');
   forcedBreakEls.forEach((fbEl) => {
@@ -75,17 +67,23 @@ export async function renderElementToPDF(opts: PdfOptions): Promise<void> {
 
   await new Promise((r) => setTimeout(r, 300));
 
-  const canvas = await html2canvas(clone, {
-    scale,
-    useCORS: true,
-    allowTaint: true,
-    backgroundColor: '#ffffff',
-    logging: false,
-    width: clone.scrollWidth,
-    height: clone.scrollHeight,
-  });
+  const breakBoundaries = findBreakBoundaries(clone, noBreakSelectors, scale);
+  const forcedBreaks = findForcedBreaks(clone, scale);
 
-  document.body.removeChild(clone);
+  let canvas: HTMLCanvasElement;
+  try {
+    canvas = await html2canvas(clone, {
+      scale,
+      useCORS: true,
+      allowTaint: true,
+      backgroundColor: '#ffffff',
+      logging: false,
+      width: clone.scrollWidth,
+      height: clone.scrollHeight,
+    });
+  } finally {
+    document.body.removeChild(clone);
+  }
 
   const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const pageW = pdf.internal.pageSize.getWidth();
@@ -94,9 +92,6 @@ export async function renderElementToPDF(opts: PdfOptions): Promise<void> {
   const contentH = pageH - marginTop - marginBottom;
   const pxPerMm = canvas.width / contentW;
   const pageSliceHeightPx = Math.floor(contentH * pxPerMm);
-
-  const breakBoundaries = findBreakBoundaries(el, noBreakSelectors, scale);
-  const forcedBreaks = findForcedBreaks(el, scale);
 
   let sourceY = 0;
   let pageNumber = 0;
