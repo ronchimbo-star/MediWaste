@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import SEO from '../components/SEO';
 import { useSiteSettings } from '../hooks/useSiteSettings';
+import { renderElementToPDF } from '../utils/pdfDownload';
 import {
   ClipboardList, ChevronRight, ChevronLeft, CheckCircle, AlertTriangle,
   Download, Mail, FileText, BarChart2, Loader, ArrowRight, Shield,
@@ -334,30 +335,14 @@ export default function AuditPage() {
     if (!reportRef.current || !sessionId) return;
     setDownloadingPdf(true);
     try {
-      const html2canvas = (await import('html2canvas')).default;
-      const jsPDF = (await import('jspdf')).default;
-      const clone = reportRef.current.cloneNode(true) as HTMLElement;
-      clone.style.position = 'absolute';
-      clone.style.left = '-9999px';
-      clone.style.top = '0';
-      clone.style.width = '900px';
-      clone.style.background = '#ffffff';
-      document.body.appendChild(clone);
-      await new Promise(r => setTimeout(r, 200));
-      const canvas = await html2canvas(clone, { scale: 2, useCORS: true, allowTaint: true, backgroundColor: '#ffffff', logging: false });
-      document.body.removeChild(clone);
-      const imgData = canvas.toDataURL('image/png');
-      const pdf = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
-      const pageW = pdf.internal.pageSize.getWidth();
-      const pageH = pdf.internal.pageSize.getHeight();
-      const imgH = (canvas.height / canvas.width) * pageW;
-      let offset = 0;
-      while (offset < imgH) {
-        if (offset > 0) pdf.addPage();
-        pdf.addImage(imgData, 'PNG', 0, -offset, pageW, imgH);
-        offset += pageH;
-      }
-      pdf.save(`MediWaste-Audit-${bizDetails.business_name || 'Report'}.pdf`);
+      await renderElementToPDF({
+        elementId: 'audit-report-pdf',
+        fileName: `MediWaste-Audit-${bizDetails.business_name || 'Report'}.pdf`,
+        scale: 2,
+        marginTop: 10,
+        marginBottom: 14,
+        noBreakSelectors: ['table', '.audit-pdf-risk', '.audit-pdf-recommendation'],
+      });
       await supabase.from('mw_audit_download_events').insert({ session_id: sessionId, format: 'pdf' });
     } finally { setDownloadingPdf(false); }
   };
@@ -905,7 +890,7 @@ export default function AuditPage() {
                   </div>
 
                   {/* Printable report content */}
-                  <div ref={reportRef} className="space-y-6">
+                  <div ref={reportRef} id="audit-report-pdf" className="space-y-6">
                     {/* Report letterhead */}
                     <div className="bg-white rounded-xl border border-gray-200 p-6">
                       <div className="flex items-center justify-between mb-6 pb-4 border-b border-gray-100">
@@ -974,10 +959,10 @@ export default function AuditPage() {
                             {(report.compliance_risks || []).map((risk: any, i: number) => {
                               const sev: Record<string, string> = { low: 'bg-blue-50 border-blue-200', medium: 'bg-amber-50 border-amber-200', high: 'bg-red-50 border-red-200', critical: 'bg-purple-50 border-purple-200' };
                               return (
-                                <div key={i} className={`border rounded-lg p-4 ${sev[risk.severity] || sev.medium}`}>
-                                  <div className="flex items-start justify-between gap-2 mb-1">
-                                    <p className="font-semibold text-gray-900 text-sm">{risk.title}</p>
-                                    <span className="text-xs font-medium uppercase px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600 flex-shrink-0">{risk.severity}</span>
+                                <div key={i} className={`audit-pdf-risk border rounded-lg p-4 ${sev[risk.severity] || sev.medium}`}>
+                                  <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-1">
+                                    <p className="min-w-0 flex-1 font-semibold text-gray-900 text-sm">{risk.title}</p>
+                                    <span className="inline-flex items-center leading-4 text-xs font-medium uppercase px-2 py-0.5 rounded bg-white border border-gray-200 text-gray-600 shrink-0">{risk.severity}</span>
                                   </div>
                                   <p className="text-sm text-gray-700 mb-2">{risk.description}</p>
                                   {risk.regulation && <p className="text-xs text-gray-500 mb-2 flex items-center gap-1"><Info size={10} /> {risk.regulation}</p>}
@@ -1040,13 +1025,13 @@ export default function AuditPage() {
                               };
                               const p = pri[rec.priority] || pri.short_term;
                               return (
-                                <div key={i} className="border border-gray-200 rounded-lg p-4 bg-white">
+                                <div key={i} className="audit-pdf-recommendation border border-gray-200 rounded-lg p-4 bg-white">
                                   <div className="flex items-start gap-3">
-                                    <span className="w-5 h-5 bg-red-600 text-white text-xs font-bold rounded-full flex items-center justify-center flex-shrink-0 mt-0.5">{i + 1}</span>
-                                    <div className="flex-1">
-                                      <div className="flex items-center gap-2 mb-1">
-                                        <p className="font-semibold text-gray-900 text-sm">{rec.title}</p>
-                                        <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${p.cls}`}>{p.label}</span>
+                                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold leading-none">{i + 1}</span>
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
+                                        <p className="min-w-0 font-semibold text-gray-900 text-sm">{rec.title}</p>
+                                        <span className={`inline-flex items-center leading-4 text-xs px-2 py-0.5 rounded-full font-medium whitespace-nowrap ${p.cls}`}>{p.label}</span>
                                       </div>
                                       <p className="text-sm text-gray-700 mb-1">{rec.description}</p>
                                       {rec.benefit && <p className="text-xs text-green-700 flex items-center gap-1"><CheckCircle size={10} /> {rec.benefit}</p>}
