@@ -92,13 +92,13 @@ function Tooltip({ text }: { text: string }) {
 
 function RiskBadge({ rating }: { rating: string }) {
   const map: Record<string, { cls: string; label: string }> = {
-    low: { cls: 'bg-green-100 text-green-800 border-green-300', label: 'Low Risk' },
-    medium: { cls: 'bg-amber-100 text-amber-800 border-amber-300', label: 'Medium Risk' },
-    high: { cls: 'bg-red-100 text-red-800 border-red-300', label: 'High Risk' },
-    critical: { cls: 'bg-purple-100 text-purple-800 border-purple-300', label: 'Critical Risk' },
+    low: { cls: 'text-green-700', label: 'Low Risk' },
+    medium: { cls: 'text-amber-600', label: 'Medium Risk' },
+    high: { cls: 'text-red-700', label: 'High Risk' },
+    critical: { cls: 'text-red-800', label: 'Critical Risk' },
   };
   const s = map[rating] || map.medium;
-  return <span className={`inline-flex h-7 shrink-0 items-center justify-center whitespace-nowrap gap-1.5 px-3 rounded-full text-sm font-semibold leading-none border ${s.cls}`}>{s.label}</span>;
+  return <span className={`shrink-0 whitespace-nowrap text-sm font-bold leading-none ${s.cls}`}>{s.label}</span>;
 }
 
 // ─── Progress bar ──────────────────────────────────────────────────────────────
@@ -959,12 +959,13 @@ export default function AuditPage() {
                           </h3>
                           <div className="space-y-3">
                             {(report.compliance_risks || []).map((risk: any, i: number) => {
-                              const sev: Record<string, string> = { low: 'bg-blue-50 border-blue-200', medium: 'bg-amber-50 border-amber-200', high: 'bg-red-50 border-red-200', critical: 'bg-purple-50 border-purple-200' };
+                              const sev: Record<string, string> = { low: 'bg-blue-50 border-blue-200', medium: 'bg-amber-50 border-amber-200', high: 'bg-red-50 border-red-200', critical: 'bg-red-50 border-red-200' };
+                              const sevText: Record<string, string> = { low: 'text-green-700', medium: 'text-amber-600', high: 'text-red-700', critical: 'text-red-800' };
                               return (
                                 <div key={i} className={`audit-pdf-risk border rounded-lg p-4 ${sev[risk.severity] || sev.medium}`}>
                                   <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-1 mb-1">
                                     <p className="min-w-0 flex-1 font-semibold text-gray-900 text-sm">{risk.title}</p>
-                                    <span className="inline-flex h-6 shrink-0 items-center justify-center whitespace-nowrap leading-none text-xs font-medium uppercase px-2.5 rounded bg-white border border-gray-200 text-gray-600">{risk.severity}</span>
+                                    <span className={`shrink-0 whitespace-nowrap text-xs font-bold uppercase leading-none ${sevText[risk.severity] || sevText.medium}`}>{risk.severity}</span>
                                   </div>
                                   <p className="text-sm text-gray-700 mb-2">{risk.description}</p>
                                   {risk.regulation && (
@@ -1023,19 +1024,19 @@ export default function AuditPage() {
                           <div className="space-y-3">
                             {(report.recommendations || []).map((rec: any, i: number) => {
                               const pri: Record<string, { cls: string; label: string }> = {
-                                immediate: { cls: 'bg-red-100 text-red-700', label: 'Immediate' },
-                                short_term: { cls: 'bg-amber-100 text-amber-700', label: 'Short Term' },
-                                ongoing: { cls: 'bg-blue-100 text-blue-700', label: 'Ongoing' },
+                                immediate: { cls: 'text-red-700', label: 'Immediate' },
+                                short_term: { cls: 'text-amber-600', label: 'Short Term' },
+                                ongoing: { cls: 'text-blue-700', label: 'Ongoing' },
                               };
                               const p = pri[rec.priority] || pri.short_term;
                               return (
                                 <div key={i} className="audit-pdf-recommendation border border-gray-200 rounded-lg p-4 bg-white">
                                   <div className="flex items-start gap-3">
-                                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-red-600 text-white text-xs font-bold leading-none">{i + 1}</span>
+                                    <span className="shrink-0 font-bold leading-6 text-red-600">{i + 1}</span>
                                     <div className="min-w-0 flex-1">
                                       <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-1">
                                         <p className="min-w-0 flex-1 font-semibold text-gray-900 text-sm">{rec.title}</p>
-                                        <span className={`inline-flex h-6 shrink-0 items-center justify-center leading-none text-xs px-2.5 rounded-full font-medium whitespace-nowrap ${p.cls}`}>{p.label}</span>
+                                        <span className={`shrink-0 whitespace-nowrap text-xs font-bold leading-5 ${p.cls}`}>{p.label}</span>
                                       </div>
                                       <p className="text-sm text-gray-700 mb-1">{rec.description}</p>
                                       {rec.benefit && <p className="text-xs text-green-700 flex items-center gap-1"><CheckCircle size={10} className="shrink-0" /> {rec.benefit}</p>}
